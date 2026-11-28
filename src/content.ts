@@ -228,6 +228,8 @@ export type DeskShow =
   | "taskbar"
   | "pill"
   | "warnings"
+  | "calendar"
+  | "notifications"
   | "batteries"
   | "keyboards";
 

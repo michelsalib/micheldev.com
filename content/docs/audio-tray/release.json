@@ -1,14 +1,14 @@
 {
-  "tag": "v0.26.1",
-  "published_at": "2026-11-12T10:06:03Z",
+  "tag": "v0.30.0",
+  "published_at": "2026-11-28T10:31:18Z",
   "assets": [
     {
       "name": "audio-tray-x86_64-pc-windows-msvc.zip",
-      "size": 3279566
+      "size": 4963308
     },
     {
-      "name": "AudioTray-0.26.1-Setup.exe",
-      "size": 4178145
+      "name": "AudioTray-0.30.0-Setup.exe",
+      "size": 5336965
     },
     {
       "name": "SHA256SUMS",
