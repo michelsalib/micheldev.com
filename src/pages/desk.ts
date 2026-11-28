@@ -6,15 +6,19 @@
  * Same facts as the product layout, from the same block — headline, steps,
  * features, first launch, questions, the synced release and its installers:
  *
- * - The masthead is a desktop: the edge pill on its left edge, the flyout
- *   above the taskbar, and the taskbar buttons by the clock.
- * - A feature with `show` gets a scene (taskbar, pill, warnings, batteries,
- *   keyboards); the rest are cards.
+ * - The masthead is a desktop: the edge pill on its left edge, the sound
+ *   panel above the taskbar, and the audio buttons beside the clock and the
+ *   bell.
+ * - A feature with `show` gets a scene (taskbar, pill, warnings, calendar,
+ *   notifications, batteries, keyboards); the rest are cards.
  *
  * Everything the app draws is drawn here in HTML, to the app's own measures
- * (audio-tray's src/flyout/theme.rs, src/pill/draw.rs and the TAP's
- * decorate.rs): the 52-px pill column, the 3×16 selection bar, the 128×32
- * scroll readout, the banners' colours and wording. Its surfaces are dark in
+ * (audio-tray's src/flyout/theme.rs, src/pill/draw.rs, src/calendar/view/
+ * scene/*.rs and the TAP's decorate.rs): the 52-px pill column, the 380-px
+ * panels and their footer, the 3×16 selection bar, the 128×32 scroll
+ * readout, the banners' and glances' colours and wording. The pill shows
+ * audio activity only (what plays, the call); news is a banner or a glance
+ * over the bell, as in the app. Its surfaces are dark in
  * both of the site's themes, as the app's are; the desktop behind them, the
  * taskbar and the page follow the site's theme.
  *
@@ -66,6 +70,17 @@ const ICON = {
   batteryLow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><rect x="5" y="9.5" width="3" height="5" rx=".5" fill="currentColor" stroke="none"/></svg>`,
   laptop: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>`,
   download: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>`,
+  bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 10a6 6 0 0 1 12 0v4l2 3H4l2-3z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>`,
+  calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M19 15.5A8 8 0 0 1 8.5 5a8 8 0 1 0 10.5 10.5z"/></svg>`,
+  timer: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>`,
+  clear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M6 12h12M8 17h8"/></svg>`,
+  chevron: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
+  more: `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`,
+  battery: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><rect x="5" y="9.5" width="9" height="5" rx=".5" fill="currentColor" stroke="none"/></svg>`,
+  power: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M13 3 6 13h5l-1 8 7-10h-5z"/></svg>`,
+  bluetooth: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>`,
 } as const;
 
 const icon = (name: keyof typeof ICON) => raw(ICON[name]);
@@ -99,7 +114,10 @@ function disc(name: keyof typeof ICON, live = false): Renderable {
   return html`<span class="disc">${icon(name)}${live ? html`<span class="live"></span>` : ""}</span>`;
 }
 
-/** The quiet column on the left edge: covers in rings, the call, the devices. */
+/**
+ * The quiet column on the left edge: covers in rings, and the call. Audio
+ * activity only, as the app's pill: no devices, no batteries, no news.
+ */
 function column({ call }: { call: boolean }): Renderable {
   return html`<div class="col">
     <div class="col-pill quiet">
@@ -119,9 +137,46 @@ function column({ call }: { call: boolean }): Renderable {
           </div>`
         : ""
     }
-    <div class="col-pill quiet">
-      ${disc(call ? "headset" : "earbuds")} ${disc("mic", call)}
-    </div>
+  </div>`;
+}
+
+/**
+ * Every panel's footer (the audio panel's, the calendar's, the
+ * notifications', the batteries'): Windows' own settings for what it shows
+ * on the left, Audio Tray's gear on the right.
+ */
+function panelFoot(glyph: keyof typeof ICON, label: string): Renderable {
+  return html`<div class="fl-foot">
+    ${icon(glyph)}<span>${label}</span><span class="fl-gear">${icon("gear")}</span>
+  </div>`;
+}
+
+/**
+ * The notification area's right end: the audio buttons, a battery icon when
+ * there is one, then the clock and the bell as two buttons; the bell's accent
+ * badge counts what is new. `open` lights the button whose panel is open.
+ */
+function tray({
+  hover = false,
+  rec = false,
+  battery,
+  badge,
+  open,
+}: {
+  hover?: boolean;
+  rec?: boolean;
+  battery?: Renderable;
+  badge?: number;
+  open?: "clock" | "bell" | "battery";
+}): Renderable {
+  const lit = (which: string) => raw(open === which ? " open" : "");
+  return html`<div class="taskbar">
+    ${strip({ hover, rec })}
+    ${battery ? html`<span class="tb-btn tb-batt${lit("battery")}">${battery}</span>` : ""}
+    <span class="tb-btn clock${lit("clock")}">22:48<br />28/11/2026</span>
+    <span class="tb-btn tb-bell${lit("bell")}"
+      >${icon("bell")}${badge ? html`<span class="tb-badge">${String(badge)}</span>` : ""}</span
+    >
   </div>`;
 }
 
@@ -163,10 +218,7 @@ function flyout(): Renderable {
     </div>
     <div class="fl-hdr"><span>Apps</span></div>
     ${app("Spotify", "app-green", 100)} ${app("Discord", "app-blurple", 70)}
-    <div class="fl-foot">
-      ${icon("close")}<span>Quit Audio Tray</span
-      ><span class="fl-gear">${icon("gear")}</span>
-    </div>
+    ${panelFoot("volume", "Sound settings")}
   </div>`;
 }
 
@@ -182,17 +234,122 @@ function desktop(title: string): Renderable {
   return html`<figure
     class="desk-screen"
     role="img"
-    aria-label="${title} on a Windows desktop: the edge pill on the left edge with a song, a call and the devices, the flyout open above the taskbar, and the two taskbar buttons by the clock."
+    aria-label="${title} on a Windows desktop: the edge pill on the left edge with a song and a call, the sound panel open above the taskbar, and the two audio buttons beside the clock and the bell."
   >
     <div class="wall">
       <div class="in-pill">${column({ call: true })}</div>
       <div class="in-flyout">${flyout()}</div>
-      <div class="taskbar">
-        ${strip({ hover: false, rec: true })}
-        <span class="clock">22:48<br />07/11/2026</span>
-      </div>
+      ${tray({ rec: true, badge: 3 })}
     </div>
   </figure>`;
+}
+
+/** Audio Tray's logo on its own notices, as the app draws its exe's icon. */
+const OWN_LOGO = (cls: string) =>
+  raw(
+    `<img class="${cls}" src="/audio-tray/assets/logo/audio-tray.svg" alt="" width="16" height="16" />`,
+  );
+
+/**
+ * A glance: Audio Tray's solid pill over the bell, news for a moment, never
+ * listed (scene/banner.rs glance). The accent (a layout, a song, the sound
+ * moved), red for an app listening, amber or red for a battery low, green for
+ * focus done; dark words on the light ones.
+ */
+function glance({
+  glyph,
+  title,
+  body,
+  tint,
+  close = false,
+  cls = "",
+}: {
+  glyph: keyof typeof ICON;
+  title: string;
+  body: string;
+  tint?: "red" | "amber" | "green";
+  close?: boolean;
+  cls?: string;
+}): Renderable {
+  return html`<span class="glance${raw(tint ? ` ${tint}` : "")} ${raw(cls)}"
+    ><span class="gl-disc">${icon(glyph)}</span
+    ><span class="gl-text"><b>${title}</b><small>${body}</small></span
+    >${close ? html`<span class="gl-x">${icon("close")}</span>` : ""}<span class="gl-left"></span
+  ></span>`;
+}
+
+/**
+ * Audio Tray's own battery icon on a desktop, in each of its five styles, as
+ * src/tray/battery/render.rs draws it on its 24-unit grid: the lowest three
+ * devices, lowest first, green, amber or red by level (dark taskbar).
+ */
+const BATTERY_STYLES = [
+  "Bars",
+  "Rings",
+  "Bubbles",
+  "Battery",
+  "Number",
+] as const;
+const LEVELS: [number, string][] = [
+  [12, "#ff5f5f"],
+  [35, "#f2a33a"],
+  [82, "#6ccb5f"],
+];
+
+function batteryStyle(style: (typeof BATTERY_STYLES)[number]): Renderable {
+  const frac = (level: number) => Math.max(level / 100, 0.06);
+  const track = `fill="#fff" fill-opacity=".32"`;
+  const dots = (y: number) =>
+    LEVELS.map(
+      ([, colour], i) =>
+        `<circle cx="${7 + i * 5}" cy="${y}" r="2" fill="${colour}"/>`,
+    ).join("");
+  const arc = (r: number, w: number, f: number, paint: string) => {
+    const c = 2 * Math.PI * r;
+    return `<circle cx="12" cy="12" r="${r}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(f * c).toFixed(2)} ${c.toFixed(2)}" transform="rotate(-90 12 12)" ${paint}/>`;
+  };
+  const [lowest, lowColour] = LEVELS[0] ?? [12, "#ff5f5f"];
+  let body = "";
+  switch (style) {
+    case "Bars":
+      body = LEVELS.map(
+        ([level, colour], i) =>
+          `<rect x="2" y="${3.5 + i * 6.5}" width="20" height="4" rx="2" ${track}/><rect x="2" y="${3.5 + i * 6.5}" width="${(20 * frac(level)).toFixed(2)}" height="4" rx="2" fill="${colour}"/>`,
+      ).join("");
+      break;
+    case "Rings":
+      body = LEVELS.map(([level, colour], i) => {
+        const r = 9.5 - i * 3.75;
+        return (
+          arc(r, 2.5, 1, `stroke="#fff" stroke-opacity=".32"`) +
+          arc(r, 2.5, frac(level), `stroke="${colour}"`)
+        );
+      }).join("");
+      break;
+    case "Bubbles": {
+      const places = [
+        [12, 6.25],
+        [6.25, 16.75],
+        [17.75, 16.75],
+      ];
+      body = LEVELS.map(([level, colour], i) => {
+        const [cx = 0, cy = 0] = places[i] ?? [];
+        const inner = 4;
+        const top = cy + inner - 2 * inner * frac(level);
+        return `<clipPath id="bb${i}"><circle cx="${cx}" cy="${cy}" r="${inner}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${inner}" fill="#fff" fill-opacity=".16"/><rect x="${cx - 5}" y="${top.toFixed(2)}" width="10" height="${(cy + inner - top).toFixed(2)}" fill="${colour}" clip-path="url(#bb${i})"/><circle cx="${cx}" cy="${cy}" r="4.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2"/>`;
+      }).join("");
+      break;
+    }
+    case "Battery":
+      body = `<rect x="2.5" y="4.5" width="18" height="9" rx="2.5" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="20" y="7.2" width="2" height="3.6" rx=".75" fill="#fff"/><rect x="5" y="7" width="${(13 * frac(lowest)).toFixed(2)}" height="4" rx=".75" fill="${lowColour}"/>${dots(18.5)}`;
+      break;
+    case "Number":
+      body = `<text x="12" y="14" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-weight="700" font-size="13" fill="${lowColour}">${String(lowest)}</text>${dots(19.5)}`;
+      break;
+  }
+  return raw(
+    `<svg class="bs-icon" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`,
+  );
 }
 
 /** The pictures the `show` scenes are drawn with. Decoration: the text says it. */
@@ -210,7 +367,7 @@ const SCENES: Record<DeskShow, () => Renderable> = {
       <span class="osd-track"><span class="osd-fill"></span></span>
       <span class="osd-num"></span>
     </div>
-    <div class="taskbar">${strip({ hover: true, rec: false })}<span class="clock">22:48<br />07/11/2026</span></div>
+    ${tray({ hover: true })}
   </div>`,
   pill: () => html`<div class="stage stage-pill wall" aria-hidden="true">
     <div class="stage-col">${column({ call: false })}</div>
@@ -241,60 +398,171 @@ const SCENES: Record<DeskShow, () => Renderable> = {
         <span class="fl-text"><b>Discord · General</b><small>Alex talking</small></span>
         <span class="disc leave">${icon("hangUp")}</span>${disc("mic")}
       </div>
-      <div class="card-devs">
-        ${disc("earbuds")}<span>Casque (WF-1000…</span>${disc("mic")}<span
-          >Microphone arr…</span
-        >
-      </div>
     </div>
     <p class="stage-note">the quiet column on the edge<br />point at it → the card</p>
   </div>`,
+  // Audio Tray's own glances over the bell, each in its colour: the sound
+  // moved, a battery low, and the red one of an app listening.
   warnings: () => html`<div class="stage stage-warn wall" aria-hidden="true">
-    <span class="banner warn edge-in d1">${icon("micOff")}You're muted in Teams · click to unmute</span>
-    <span class="banner warn edge-in d2">${icon("speakers")}Now on Speakers · Casque (WF-1000XM5) disconnected</span>
-    <span class="banner alert edge-in d3">${icon("mic")}Chrome is listening · click to mute</span>
+    <div class="corner">
+      ${glance({ glyph: "volume", title: "Sound now on Speakers (Realtek)", body: "Casque (WF-1000XM5) disconnected.", close: true, cls: "pop d1" })}
+      ${glance({ glyph: "batteryLow", title: "MX Keys battery low", body: "18% left. Time to charge it.", tint: "amber", close: true, cls: "pop d2" })}
+      ${glance({ glyph: "mic", title: "Chrome is listening", body: "Click to mute", tint: "red", close: true, cls: "pop d3" })}
+    </div>
+    ${tray({ rec: true })}
   </div>`,
-  batteries: () => html`<div class="stage stage-batt wall" aria-hidden="true">
-    <span class="banner warn edge-in d1">${icon("batteryLow")}BlackShark V2 Pro battery low · 12%</span>
-    <div class="card normal batt-card edge-in d2">
-      <div class="card-devs">
-        ${disc("headset")}<span>BlackShark V2 Pro</span>${disc("mic")}<span
-          >BlackShark V2 Pro</span
+  // The clock's panel (scene/calendar.rs): the date, the month with today and
+  // the days that have events, the next event, what comes after.
+  calendar: () => html`<div class="stage stage-cal wall" aria-hidden="true">
+    <div class="panel acrylic cal pop">
+      <div class="cal-date"><b>Saturday 28 November</b><small>New York 16:48</small></div>
+      <div class="cal-month">
+        <div class="cal-title">
+          <b>November 2026</b
+          ><span class="cal-nav"><span class="flip-x">${icon("chevron")}</span>${icon("chevron")}</span>
+        </div>
+        <div class="cal-grid">
+          ${["M", "T", "W", "T", "F", "S", "S"].map((d) => html`<span class="wd">${d}</span>`)}
+          ${MONTH.map(
+            ([day, cls]) =>
+              html`<span class="day${raw(cls ? ` ${cls}` : "")}">${String(day)}</span>`,
+          )}
+        </div>
+      </div>
+      <div class="cal-next">
+        <span class="cal-bar"></span>
+        <span class="fl-text"
+          ><small>Next · in 12 min</small><b>Design review</b><small>23:00 – 23:45 · Teams</small></span
+        >
+        <span class="pill-btn">Join</span>
+      </div>
+      <p class="cal-list-title">Coming up</p>
+      ${EVENTS.map(
+        (e) => html`<div class="cal-row">
+          <span class="cal-dot ${e.tone}"></span>
+          <span class="fl-text"><b>${e.title}</b><small>${e.when}</small></span>
+        </div>`,
+      )}
+      ${panelFoot("calendar", "Date & time settings")}
+    </div>
+    ${tray({ open: "clock" })}
+  </div>`,
+  // The bell's panel (scene/notification.rs): its header's count and round
+  // buttons (clear all, Do not disturb, the focus timer), each app's
+  // notifications with their pictures and buttons.
+  notifications:
+    () => html`<div class="stage stage-notes wall" aria-hidden="true">
+    <div class="panel acrylic notes pop">
+      <div class="nt-head">
+        <b>Notifications</b><span class="chip">2</span>
+        <span class="nt-btns"
+          ><span class="rb">${icon("timer")}</span><span class="rb">${icon("moon")}</span
+          ><span class="rb">${icon("clear")}</span></span
         >
       </div>
-      <div class="batt-lines">
-        ${BATTERIES.map(
-          (b) =>
-            html`<span class="batt${raw(b.low ? " low" : "")}"
-              >${icon(b.icon)}<span class="batt-name">${b.name}</span
-              ><b>${String(b.level)}%</b></span
-            >`,
+      <div class="nt-app"><span class="nt-logo tint-green"></span>Messages</div>
+      <div class="note-card raised wash-green">
+        <div class="note">
+          <span class="face tone-5 note-face">M</span>
+          <span class="note-text"><b>Maya</b><span>Photos from Saturday are up</span></span>
+          <small class="note-when">2 min</small>
+        </div>
+        <div class="note-pic"></div>
+        <div class="note-actions">
+          <span class="pill-btn quiet-btn">Reply</span><span class="emoji">👍</span
+          ><span class="emoji">❤️</span><span class="emoji">😂</span
+          ><span class="rb more">${icon("more")}</span>
+        </div>
+      </div>
+      <div class="nt-app">${OWN_LOGO("nt-logo")}Audio Tray</div>
+      <div class="note-card raised wash-blue">
+        <div class="note">
+          <span class="note-art glyph blue">${icon("calendar")}</span>
+          <span class="note-text"><b>Design review</b><span>In 5 min · Teams</span></span>
+          <small class="note-when">now</small>
+        </div>
+        <div class="note-actions"><span class="pill-btn quiet-btn">Join</span></div>
+      </div>
+      ${panelFoot("bell", "Notification settings")}
+    </div>
+    ${tray({ open: "bell", badge: 2 })}
+  </div>`,
+  // Where the batteries live now: Windows' battery icon on a laptop opens
+  // Audio Tray's card (scene/batteries.rs); a desktop gets Audio Tray's own
+  // icon, in the style picked in Settings.
+  batteries: () => html`<div class="stage stage-batt wall" aria-hidden="true">
+    <div class="bs-row">
+      <p class="stage-label">On a desktop · pick a style</p>
+      <div class="bs-list">
+        ${BATTERY_STYLES.map(
+          (
+            style,
+          ) => html`<span class="bs${raw(style === "Battery" ? " sel" : "")}"
+            >${batteryStyle(style)}<small>${style}</small></span
+          >`,
         )}
       </div>
     </div>
-    <div class="toast acrylic edge-in d3">
-      <span class="toast-app"><span class="toast-ic">${icon("headset")}</span>Audio Tray</span>
-      <b>BlackShark V2 Pro battery low</b>
-      <span>12% left. Time to charge it.</span>
+    <div class="panel acrylic batt-card pop">
+      <div class="nt-head"><b>Batteries</b></div>
+      <div class="pc raised">
+        <span class="pc-batt"><span class="pc-fill"></span>${icon("power")}</span>
+        <span class="fl-text"><b>This PC · 62%</b><small>Charging</small></span>
+      </div>
+      ${BATTERIES.map(
+        (b) => html`<div class="batt${raw(b.low ? " low" : "")}">
+          ${icon(b.icon)}<span class="batt-name">${b.name}</span>
+          <span class="batt-bar"><span class="batt-fill v${String(b.level)}"></span></span>
+          <b>${String(b.level)}%${b.low ? " (low)" : ""}</b>
+        </div>`,
+      )}
+      ${panelFoot("battery", "Power & battery")}
     </div>
+    ${tray({ battery: html`${icon("battery")}<span class="tb-dot"></span>`, open: "battery" })}
   </div>`,
+  // A layout switch is a glance over the bell, for a moment: the layout, then
+  // the keyboard that typed.
   keyboards: () => html`<div class="stage stage-keys wall" aria-hidden="true">
-    <div class="kb-banners">
-      <span class="banner normal kb kb-a">${icon("keyboard")}Built-in keyboard · French</span>
-      <span class="banner normal kb kb-b">${icon("keyboard")}MX Keys · US</span>
-    </div>
     <div class="kb-desk">
       <span class="kb-dev kb-a">${icon("laptop")}<small>Built-in keyboard</small><b>AZERTY</b></span>
       <span class="kb-dev kb-b">${icon("keyboard")}<small>MX Keys</small><b>QWERTY</b></span>
     </div>
-    <p class="stage-note">type on a keyboard → its layout</p>
+    <div class="kb-glances">
+      ${glance({ glyph: "keyboard", title: "French", body: "Built-in keyboard", cls: "kb kb-a" })}
+      ${glance({ glyph: "keyboard", title: "US", body: "MX Keys", cls: "kb kb-b" })}
+    </div>
+    <p class="stage-label kb-note">type on a keyboard → its layout</p>
+    ${tray({})}
   </div>`,
 };
 
 /**
- * Batteries on the pill's card, two to a line, amber when low (draw.rs's
- * battery_lines). Devices of the kinds it reads: Bluetooth, a Logitech
- * receiver's, a Razer headset's.
+ * November 2026 from Monday 26 October, six weeks: today, and the days with
+ * events (a dot), invented.
+ */
+const MONTH: [number, string][] = Array.from({ length: 42 }, (_, i) => {
+  const day = i < 6 ? 26 + i : i - 5 <= 30 ? i - 5 : i - 35;
+  const outside = i < 6 || i - 5 > 30;
+  const today = !outside && day === 28;
+  const busy = !outside && [3, 10, 12, 17, 24, 28, 30].includes(day);
+  return [
+    day,
+    [outside ? "out" : "", today ? "today" : "", busy ? "busy" : ""]
+      .filter(Boolean)
+      .join(" "),
+  ];
+});
+
+/** The agenda under the next event, invented: a calendar's colour each. */
+const EVENTS = [
+  { title: "Dinner with Maya", when: "Today · 20:30", tone: "tint-green" },
+  { title: "Dentist", when: "Monday · 09:00", tone: "tint-amber" },
+];
+
+/**
+ * The batteries' card's devices, lowest first, a bar each, red and said in
+ * words when low (scene/batteries.rs). Devices of the kinds it reads:
+ * Bluetooth, a Logitech receiver's, a Razer headset's.
  */
 const BATTERIES: {
   name: string;
@@ -302,10 +570,9 @@ const BATTERIES: {
   level: number;
   low?: boolean;
 }[] = [
-  { name: "MX Master 3S", icon: "mouse", level: 82 },
-  { name: "MX Keys", icon: "keyboard", level: 64 },
-  { name: "WF-1000XM5", icon: "earbuds", level: 70 },
   { name: "BlackShark V2 Pro", icon: "headset", level: 12, low: true },
+  { name: "MX Keys", icon: "keyboard", level: 64 },
+  { name: "MX Master 3S", icon: "mouse", level: 82 },
 ];
 
 function scene(feature: ProductFeature, index: number): Renderable {

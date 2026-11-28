@@ -288,10 +288,12 @@
                         "taskbar",
                         "pill",
                         "warnings",
+                        "calendar",
+                        "notifications",
                         "batteries",
                         "keyboards"
                       ],
-                      "description": "The scene this feature gets instead of a card. Cinema layout: subtitles, remote, torrents, trip. Desk layout: taskbar, pill, warnings, batteries, keyboards."
+                      "description": "The scene this feature gets instead of a card. Cinema layout: subtitles, remote, torrents, trip. Desk layout: taskbar, pill, warnings, calendar, notifications, batteries, keyboards."
                     },
                     "eyebrow": { "type": "string" },
                     "headline": { "type": "string" }
