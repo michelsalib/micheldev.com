@@ -14,7 +14,7 @@
  * buttons point into, and its icon.
  *
  * CI runs this before every deploy from main (`--keep-going`), and a release of
- * nethound or envhound triggers one, so production always shows the newest
+ * nethound, envhound or apphound triggers one, so production always shows the newest
  * release; the committed snapshot is what local builds and pull requests use.
  * Run it by hand to see a new release locally: `bun run sync`.
  *
