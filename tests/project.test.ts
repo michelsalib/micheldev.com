@@ -178,6 +178,7 @@ describe("the built project pages", () => {
 
   test("every project with a page gets one", () => {
     expect(pages.map((page) => page.name).sort()).toEqual([
+      "apphound",
       "envhound",
       "nethound",
     ]);

@@ -136,6 +136,39 @@ active:
           cmd: npm install -g @michelsalib/envhound
           note: Node ≥ 20 or Bun · or npx, with nothing to install
 
+  - name: apphound
+    url: /apphound
+    repo: https://github.com/michelsalib/apphound
+    npm: ["@michelsalib/apphound"]
+    live: false
+    tags: [typescript, cli]
+    blurb: >-
+      Tells you how a program was installed, where it lives, which version it
+      is, and the exact command that updates it — apt, Homebrew, npm, pipx,
+      cargo, winget and a dozen more.
+    page:
+      hue: 3
+      drop: [Development]
+      release_files: [install.sh, install.ps1]
+      install:
+        - label: curl
+          cmd: curl -fsSL {origin}/apphound/install.sh | sh
+          note: Linux, macOS, WSL · checks SHA256SUMS · into ~/.local/bin
+        - label: PowerShell
+          cmd: irm {origin}/apphound/install.ps1 | iex
+          note: Windows · into %LOCALAPPDATA%\Programs\apphound
+        - label: brew
+          cmd: brew install michelsalib/apphound/apphound
+          note: Homebrew, macOS and Linux · the standalone binary
+        - label: scoop
+          cmd: |-
+            scoop bucket add apphound https://github.com/michelsalib/scoop-apphound
+            scoop install apphound/apphound
+          note: Windows · the standalone binary
+        - label: npm
+          cmd: npm install -g @michelsalib/apphound
+          note: Node ≥ 20 or Bun · or npx, with nothing to install
+
   - name: media-cast
     url: /media-cast
     repo: https://github.com/michelsalib/media-cast

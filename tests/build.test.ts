@@ -630,7 +630,11 @@ describe("print stylesheet cascade", () => {
 
   test("@media print comes after the responsive breakpoints", () => {
     const print = css.indexOf("@media print");
-    const responsive = css.lastIndexOf("max-width:880px");
+    // the minifier writes the breakpoint either way
+    const responsive = Math.max(
+      css.lastIndexOf("max-width:880px"),
+      css.lastIndexOf("width<=880px"),
+    );
     expect(print).toBeGreaterThan(-1);
     expect(responsive).toBeGreaterThan(-1);
     expect(print).toBeGreaterThan(responsive);
